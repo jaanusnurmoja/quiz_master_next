@@ -406,6 +406,16 @@ class QSM_Install {
 					),
 					'default' => 0,
 				),
+				'hide_previous_button'    => array(
+					'type'    => 'checkbox',
+					'options' => array(
+						array(
+							'label' => __( 'Hide the Previous button on all pages.', 'quiz-master-next' ) . $i_tag . '(' . __( 'To hide it on selected pages only, use "Hide previous button" in the page settings', 'quiz-master-next' ) . ')</i>',
+							'value' => 1,
+						),
+					),
+					'default' => 0,
+				),
 			),
 			'container_class' => 'qsm-small-input-field',
 			'option_tab'      => 'quiz_submission',

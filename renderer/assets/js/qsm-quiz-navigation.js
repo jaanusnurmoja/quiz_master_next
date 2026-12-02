@@ -509,6 +509,13 @@ if (typeof window.qsmCheckMR !== 'function') {
                         }
                     }
                     
+                    // "Prevent users from changing their response" (multiple choice radios only).
+                    // Runs after the instant feedback so the correct/incorrect message and
+                    // the explanation are already on screen when the answers get locked.
+                    if (Number(quizData.disable_answer) === 1 && $i_this.is(':radio') && value !== '' && value !== undefined) {
+                        self.qsmLockAnswer($i_this, $this);
+                    }
+
                     // Trigger after select answer event (for addons)
                     $(document).trigger('qsm_after_select_answer', [quizId, question_id, value, $this, inputType]);
 
@@ -1171,13 +1178,33 @@ if (typeof window.qsmCheckMR !== 'function') {
                 }
                 
                 if (quizData.currentPage < minPage) return;
+
+                // The Previous button can be hidden for the whole quiz or for a single page.
+                // Keep keyboard navigation (ArrowLeft) consistent with the hidden button.
+                if (this.isPreviousButtonHidden(quizId)) return;
                 this.goToPage(quizId, quizData.currentPage - 1);
-                
+
                 // Manage focus for accessibility
                 this.manageFocus(quizId);
-                
+
                 // Trigger previous button click event (for legacy compatibility)
                 $(document).trigger('qsm_previous_button_click_after', [quizId]);
+            },
+
+            /**
+             * Whether the Previous button must be hidden on the current page.
+             * True when the quiz-wide "Hide the Previous button" option is on, or when the
+             * current page has "Hide previous button" ticked (data-prevbtn="1").
+             */
+            isPreviousButtonHidden: function(quizId) {
+                let quizData = this.quizObjects[quizId];
+                if (!quizData) return false;
+                if (quizData.data && Number(quizData.data.hide_previous_button) === 1) {
+                    return true;
+                }
+                if (!quizData.pages || !quizData.pages.length) return false;
+                let $page = quizData.pages.eq(quizData.currentPage - 1);
+                return Number($page.attr('data-prevbtn')) === 1;
             },
 
             /**
@@ -1218,8 +1245,9 @@ if (typeof window.qsmCheckMR !== 'function') {
                     // Previous button logic:
                     // - Hide on first page when no welcome page
                     // - Hide on page 2 when there IS a welcome page (can't go back from first question page to welcome)
+                    // - Hide when the quiz or the current page has "Hide previous button" enabled
                     // - Show otherwise
-                    if (currentPage < 2) {
+                    if (currentPage < 2 || this.isPreviousButtonHidden(quizId)) {
                         $previousBtn.hide();
                     } else {
                         $previousBtn.show();
@@ -2019,6 +2047,22 @@ if (typeof window.qsmCheckMR !== 'function') {
                 $(document).trigger('qsm_show_inline_result_after', [quizId, question_id, value, $this, answer_type, $i_this, index]);
             },
             
+            /**
+             * Lock a multiple choice question after the respondent has picked an answer.
+             * All radio buttons of the question are disabled (the selected one stays checked).
+             * submitForm() re-enables inputs before it builds the FormData, so the locked
+             * answer is still submitted.
+             */
+            qsmLockAnswer: function($radio, $question) {
+                let name = $radio.attr('name');
+                if (!name) return;
+                let $section = ($question && $question.length) ? $question : $radio.closest('.quiz_section, .qsm-question');
+                $section.find('input[type="radio"]').filter(function() {
+                    return this.name === name;
+                }).prop('disabled', true).attr('aria-disabled', 'true');
+                $section.addClass('qsm-answer-locked');
+            },
+
             /**
              * Add spinner loader (matching legacy addSpinnerLoader)
              */
