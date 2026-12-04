@@ -416,6 +416,16 @@ class QSM_Install {
 					),
 					'default' => 0,
 				),
+				'explanation_after_navigation' => array(
+					'type'    => 'checkbox',
+					'options' => array(
+						array(
+							'label' => __( 'Show the correct answer explanation below the navigation buttons.', 'quiz-master-next' ) . $i_tag . '(' . __( 'Respondents can continue without scrolling past a long explanation. Add a &lt;!--more--&gt; tag to the explanation to hide the rest behind a "Read more" link', 'quiz-master-next' ) . ')</i>',
+							'value' => 1,
+						),
+					),
+					'default' => 0,
+				),
 			),
 			'container_class' => 'qsm-small-input-field',
 			'option_tab'      => 'quiz_submission',

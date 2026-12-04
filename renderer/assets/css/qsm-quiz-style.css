@@ -831,3 +831,43 @@ body .qsm-results-page .mlw_qmn_question .qmn_image_option:before {
 .qsm-incorrect-answer-info {
 	color: #dc3232;
 }
+
+/* Answers locked by "Prevent users from changing their response" */
+.qsm-answer-locked .qmn_radio_answers label,
+.qsm-answer-locked .qsm-answer-options label,
+.qsm-answer-locked input[type="radio"]:disabled {
+	cursor: not-allowed;
+}
+
+/* Previous button hidden: centre the remaining navigation buttons (incl. Start) */
+.qmn_pagination.qsm-nav-centered,
+.qsm_auto_pagination_enabled .qmn_pagination.qsm-nav-centered {
+	justify-content: center !important;
+}
+
+/* Explanation placed below the navigation buttons */
+.qsm-nav-explanations {
+	margin-top: 15px;
+}
+.qsm-nav-explanations .qsm-inline-correct-info {
+	margin-bottom: 10px;
+}
+
+/* "Read more" toggle created from the WordPress <!--more--> tag */
+.qsm-more-toggle {
+	display: inline-block;
+	margin: 6px 0 0;
+	padding: 0;
+	background: none;
+	border: 0;
+	color: inherit;
+	text-decoration: underline;
+	cursor: pointer;
+	font: inherit;
+}
+.qsm-more-content[hidden] {
+	display: none;
+}
+.qsm-more-content {
+	margin-top: 8px;
+}

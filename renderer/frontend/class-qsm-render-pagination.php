@@ -1815,6 +1815,9 @@ class QSM_New_Pagination_Renderer {
 			// Quiz behavior settings
 			'disable_answer'                     => $this->quiz_options->disable_answer_onselect ?? 0,
 			'hide_previous_button'               => $this->quiz_options->hide_previous_button ?? 0,
+			'explanation_after_navigation'       => $this->quiz_options->explanation_after_navigation ?? 0,
+			'read_more_text'                     => __( 'Read more', 'quiz-master-next' ),
+			'show_less_text'                     => __( 'Show less', 'quiz-master-next' ),
 			'ajax_show_correct'                  => $this->quiz_options->ajax_show_correct ?? 0,
 			'progress_bar'                       => $this->quiz_options->progress_bar ?? 0,
 			'contact_info_location'              => $this->quiz_options->contact_info_location ?? 0,
