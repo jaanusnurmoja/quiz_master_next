@@ -871,3 +871,96 @@ body .qsm-results-page .mlw_qmn_question .qmn_image_option:before {
 .qsm-more-content {
 	margin-top: 8px;
 }
+
+/* Answer options as Bootstrap-style buttons (quiz option "Show answer options as buttons") */
+.qsm-answers-as-buttons .qmn_radio_answers .qmn_mc_answer_wrap,
+.qsm-answers-as-buttons .qmn_check_answers .qmn_mc_answer_wrap {
+	position: relative;
+	display: block;
+	margin: 8px 0;
+}
+.qsm-answers-as-buttons .qmn_mc_answer_wrap input[type="radio"],
+.qsm-answers-as-buttons .qmn_mc_answer_wrap input[type="checkbox"] {
+	position: absolute;
+	opacity: 0;
+	width: 1px;
+	height: 1px;
+	pointer-events: none;
+}
+.qsm-answers-as-buttons .quiz_section .qmn_radio_answers label,
+.qsm-answers-as-buttons .quiz_section .qmn_check_answers label {
+	display: block;
+	box-sizing: border-box;
+	max-width: 100%;
+	margin: 0;
+	padding: .6rem 1.1rem;
+	border: 1px solid #0d6efd;
+	border-radius: .375rem;
+	background: #fff;
+	color: #0d6efd;
+	line-height: 1.5;
+	text-align: left;
+	cursor: pointer;
+	transition: color .15s ease-in-out, background-color .15s ease-in-out, border-color .15s ease-in-out, box-shadow .15s ease-in-out;
+}
+.qsm-answers-as-buttons .quiz_section .qmn_radio_answers label:hover,
+.qsm-answers-as-buttons .quiz_section .qmn_check_answers label:hover {
+	background: #0d6efd;
+	color: #fff;
+}
+.qsm-answers-as-buttons .qmn_mc_answer_wrap input:checked + label {
+	background: #0d6efd;
+	color: #fff;
+}
+.qsm-answers-as-buttons .qmn_mc_answer_wrap input:focus-visible + label {
+	box-shadow: 0 0 0 .25rem rgba(13, 110, 253, .35);
+}
+.qsm-answers-as-buttons .qmn_mc_answer_wrap input:disabled + label {
+	cursor: not-allowed;
+}
+.qsm-answers-as-buttons .qmn_mc_answer_wrap input:disabled:not(:checked) + label {
+	opacity: .65;
+}
+.qsm-answers-as-buttons .qmn_mc_answer_wrap input:disabled + label:hover {
+	background: #fff;
+	color: #0d6efd;
+}
+.qsm-answers-as-buttons .qmn_mc_answer_wrap input:disabled:checked + label:hover {
+	background: #0d6efd;
+	color: #fff;
+}
+/* Correct answer highlight keeps working on buttons */
+.qsm-answers-as-buttons .quiz_section .data-correct-answer label,
+.qsm-answers-as-buttons .quiz_section .data-correct-answer input:checked + label {
+	border-color: #198754;
+	background: #d1e7dd;
+	color: #0f5132;
+	opacity: 1;
+}
+
+/* Larger text (quiz option "Use larger text in the quiz") */
+.qsm-large-text,
+.qsm-large-text .quiz_section {
+	font-size: 24px;
+}
+.qsm-large-text .quiz_section .qmn_radio_answers label,
+.qsm-large-text .quiz_section .qmn_check_answers label,
+.qsm-large-text .quiz_section .qmn_accept_answers label,
+.qsm-large-text .quiz_section input[type="text"],
+.qsm-large-text .quiz_section input[type="number"],
+.qsm-large-text .quiz_section textarea,
+.qsm-large-text .quiz_section select {
+	font-size: 21px;
+}
+.qsm-large-text.qmn_quiz_container .qsm-btn,
+.qsm-large-text.qmn_quiz_container .qmn_btn,
+.qsm-large-text .qsm-more-toggle,
+.qsm-large-text .qsm-inline-correct-info,
+.qsm-large-text .quick-question-res-p {
+	font-size: 20px;
+}
+.qsm-large-text.qmn_quiz_container .qsm-btn,
+.qsm-large-text.qmn_quiz_container .qmn_btn {
+	padding: 10px 24px;
+	min-width: 120px;
+}

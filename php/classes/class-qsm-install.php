@@ -416,6 +416,26 @@ class QSM_Install {
 					),
 					'default' => 0,
 				),
+				'answers_as_buttons'      => array(
+					'type'    => 'checkbox',
+					'options' => array(
+						array(
+							'label' => __( 'Show answer options as buttons (Bootstrap style).', 'quiz-master-next' ) . $i_tag . '(' . __( 'Applies to multiple choice and checkbox questions', 'quiz-master-next' ) . ')</i>',
+							'value' => 1,
+						),
+					),
+					'default' => 0,
+				),
+				'quiz_large_text'         => array(
+					'type'    => 'checkbox',
+					'options' => array(
+						array(
+							'label' => __( 'Use larger text in the quiz.', 'quiz-master-next' ),
+							'value' => 1,
+						),
+					),
+					'default' => 0,
+				),
 				'explanation_after_navigation' => array(
 					'type'    => 'checkbox',
 					'options' => array(
