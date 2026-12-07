@@ -3525,6 +3525,13 @@ class QMNQuizManager {
 			return $max_min_result;
 		}
 
+		// Questions that are not graded (Text/HTML Section, Opt-in, ...) never add to the
+		// maximum / minimum points, even if their answers still carry point values.
+		global $mlwQuizMasterNext;
+		if ( isset( $question['question_type_new'] ) && ! $mlwQuizMasterNext->pluginHelper->is_question_type_graded( $question['question_type_new'] ) ) {
+			return $max_min_result;
+		}
+
 		foreach ( $question['answers'] as $single_answerk_key => $single_answer_arr ) {
 			if ( isset( $single_answer_arr[1] ) ) {
 				$single_answer_arr[1] = apply_filters( 'qsm_single_answer_arr', $single_answer_arr[1] );
