@@ -504,7 +504,7 @@ if (typeof window.qsmCheckMR !== 'function') {
                     } else if (Number(quizData.enable_quick_correct_answer_info) !== 0) {
                         let data = self.qsmQuestionQuickResultJs(question_id, value, inputType, quizData.enable_quick_correct_answer_info, quizId);
                         $this.find('.quick-question-res-p, .qsm-inline-correct-info').remove();
-                jQuery('.qsm-nav-explanations-' + quizId + ' .qsm-inline-correct-info[data-question-id="' + question_id + '"]').remove();
+                        jQuery('.qsm-nav-explanations-' + quizId + ' .qsm-inline-correct-info[data-question-id="' + question_id + '"]').remove();
                         if (value && value.length > 0 && data.success !== '') {
                             self.qsmAddInlineInfo(quizId, question_id, $this, self.qsmCheckShortcode(data.message));
                         }
@@ -549,7 +549,7 @@ if (typeof window.qsmCheckMR !== 'function') {
                     } else if (Number(quizData.enable_quick_correct_answer_info) !== 0) {
                         let data = self.qsmQuestionQuickResultJs(question_id, checkedValues, 'checkbox', quizData.enable_quick_correct_answer_info, quizId);
                         $this.find('.quick-question-res-p, .qsm-inline-correct-info').remove();
-                jQuery('.qsm-nav-explanations-' + quizId + ' .qsm-inline-correct-info[data-question-id="' + question_id + '"]').remove();
+                        jQuery('.qsm-nav-explanations-' + quizId + ' .qsm-inline-correct-info[data-question-id="' + question_id + '"]').remove();
                         if (checkedValues.length > 0 && data.success != '') {
                             self.qsmAddInlineInfo(quizId, question_id, $this, self.qsmCheckShortcode(data.message));
                         }
@@ -2041,14 +2041,23 @@ if (typeof window.qsmCheckMR !== 'function') {
                 
                 $this.find('.quick-question-res-p, .qsm-inline-correct-info').remove();
                 jQuery('.qsm-nav-explanations-' + quizId + ' .qsm-inline-correct-info[data-question-id="' + question_id + '"]').remove();
-                $this.find('.qmn_radio_answers, .qsm-answer-options').children().removeClass('data-correct-answer');
-                
+                $this.find('.qmn_radio_answers, .qsm-answer-options').children().removeClass('data-correct-answer qsm-answer-chosen-correct qsm-answer-chosen-wrong');
+
+                // Colour the chosen option green / red (multiple choice).
+                if (value && value.length > 0 && $i_this && $i_this.is && $i_this.is(':radio') && (data.success == 'correct' || data.success == 'incorrect')) {
+                    $i_this.parent().addClass(data.success == 'correct' ? 'qsm-answer-chosen-correct' : 'qsm-answer-chosen-wrong');
+                }
+
                 if (value && value.length > 0 && data.success == 'correct') {
                     $this.append('<div style="color: green" class="quick-question-res-p qsm-correct-answer-info">' + quizData.quick_result_correct_answer_text + '</div>');
                     this.qsmAddInlineInfo(quizId, question_id, $this, this.qsmCheckShortcode(data.message));
                 } else if (value && value.length > 0 && data.success == 'incorrect') {
                     if (String(quizData.highlight_correct_answer) !== '0') {
-                        $this.find('.qmn_radio_answers input[value="' + data.correct_index + '"], .qsm-answer-options input[value="' + data.correct_index + '"]').parent().addClass('data-correct-answer');
+                        // Highlight every correct option, not only the last one.
+                        let correctIndexes = Array.isArray(data.correct_indexes) && data.correct_indexes.length ? data.correct_indexes : [String(data.correct_index)];
+                        correctIndexes.forEach(function(idx) {
+                            $this.find('.qmn_radio_answers input[value="' + idx + '"], .qsm-answer-options input[value="' + idx + '"]').parent().addClass('data-correct-answer');
+                        });
                     }
                     $this.append('<div style="color: red" class="quick-question-res-p qsm-incorrect-answer-info">' + quizData.quick_result_wrong_answer_text + '</div>');
                     this.qsmAddInlineInfo(quizId, question_id, $this, this.qsmCheckShortcode(data.message));
@@ -2302,8 +2311,19 @@ if (typeof window.qsmCheckMR !== 'function') {
                         got_ans = true;
                     }
                     
+                    // Every answer flagged as correct (a question can have several).
+                    let correct_indexes = [];
+                    if (answer_array) {
+                        for (let key in answer_array) {
+                            if (1 == answer_array[key][2]) {
+                                correct_indexes.push(String(key));
+                            }
+                        }
+                    }
+
                     let returnObject = {
                         "correct_index": correct_index,
+                        "correct_indexes": correct_indexes,
                         "success": correct_answer ? 'correct' : 'incorrect',
                         "message": show_correct_info && got_ans ? correct_info_text : ""
                     };

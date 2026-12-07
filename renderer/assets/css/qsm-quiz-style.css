@@ -873,24 +873,46 @@ body .qsm-results-page .mlw_qmn_question .qmn_image_option:before {
 }
 
 /* Answer options as Bootstrap-style buttons (quiz option "Show answer options as buttons") */
-.qsm-answers-as-buttons .qmn_radio_answers .qmn_mc_answer_wrap,
-.qsm-answers-as-buttons .qmn_check_answers .qmn_mc_answer_wrap {
+.qsm-answers-as-buttons .qmn_mc_answer_wrap,
+.qsm-answers-as-buttons .mlw_horizontal_choice,
+.qsm-answers-as-buttons .mlw_horizontal_multiple {
 	position: relative;
 	display: block;
 	margin: 8px 0;
+	padding: 0;
 }
-.qsm-answers-as-buttons .qmn_mc_answer_wrap input[type="radio"],
-.qsm-answers-as-buttons .qmn_mc_answer_wrap input[type="checkbox"] {
+/* Horizontal layout: buttons side by side, wrapping on narrow screens */
+.qsm-answers-as-buttons .qmn_radio_horizontal_answers,
+.qsm-answers-as-buttons .qmn_multiple_horizontal_check {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+.qsm-answers-as-buttons .qmn_radio_horizontal_answers .mlw_horizontal_choice,
+.qsm-answers-as-buttons .qmn_multiple_horizontal_check .mlw_horizontal_multiple {
+	flex: 1 1 140px;
+	margin: 0;
+}
+.qsm-answers-as-buttons .qmn_radio_horizontal_answers .mlw_horizontal_choice label,
+.qsm-answers-as-buttons .qmn_multiple_horizontal_check .mlw_horizontal_multiple label {
+	height: 100%;
+	text-align: center;
+}
+/* Hide the native radio / checkbox but keep it focusable */
+.qsm-answers-as-buttons .qmn_radio_answers input[type="radio"],
+.qsm-answers-as-buttons .qmn_check_answers input[type="checkbox"] {
 	position: absolute;
 	opacity: 0;
 	width: 1px;
 	height: 1px;
+	margin: 0;
 	pointer-events: none;
 }
-.qsm-answers-as-buttons .quiz_section .qmn_radio_answers label,
-.qsm-answers-as-buttons .quiz_section .qmn_check_answers label {
+.qsm-answers-as-buttons .quiz_section .qmn_radio_answers label.qsm-input-label,
+.qsm-answers-as-buttons .quiz_section .qmn_check_answers label.qsm-input-label {
 	display: block;
 	box-sizing: border-box;
+	width: 100%;
 	max-width: 100%;
 	margin: 0;
 	padding: .6rem 1.1rem;
@@ -903,38 +925,53 @@ body .qsm-results-page .mlw_qmn_question .qmn_image_option:before {
 	cursor: pointer;
 	transition: color .15s ease-in-out, background-color .15s ease-in-out, border-color .15s ease-in-out, box-shadow .15s ease-in-out;
 }
-.qsm-answers-as-buttons .quiz_section .qmn_radio_answers label:hover,
-.qsm-answers-as-buttons .quiz_section .qmn_check_answers label:hover {
+.qsm-answers-as-buttons .quiz_section .qmn_radio_horizontal_answers label.qsm-input-label,
+.qsm-answers-as-buttons .quiz_section .qmn_multiple_horizontal_check label.qsm-input-label {
+	text-align: center;
+}
+.qsm-answers-as-buttons .quiz_section .qmn_radio_answers label.qsm-input-label:hover,
+.qsm-answers-as-buttons .quiz_section .qmn_check_answers label.qsm-input-label:hover,
+.qsm-answers-as-buttons .quiz_section .qmn_radio_answers input:checked + label.qsm-input-label,
+.qsm-answers-as-buttons .quiz_section .qmn_check_answers input:checked + label.qsm-input-label {
 	background: #0d6efd;
+	border-color: #0d6efd;
 	color: #fff;
 }
-.qsm-answers-as-buttons .qmn_mc_answer_wrap input:checked + label {
-	background: #0d6efd;
-	color: #fff;
-}
-.qsm-answers-as-buttons .qmn_mc_answer_wrap input:focus-visible + label {
+.qsm-answers-as-buttons .quiz_section input:focus-visible + label.qsm-input-label {
 	box-shadow: 0 0 0 .25rem rgba(13, 110, 253, .35);
 }
-.qsm-answers-as-buttons .qmn_mc_answer_wrap input:disabled + label {
+/* Locked answers: no pointer, no hover effect, unselected ones faded */
+.qsm-answers-as-buttons .quiz_section .qmn_radio_answers input:disabled + label.qsm-input-label,
+.qsm-answers-as-buttons .quiz_section .qmn_check_answers input:disabled + label.qsm-input-label {
 	cursor: not-allowed;
 }
-.qsm-answers-as-buttons .qmn_mc_answer_wrap input:disabled:not(:checked) + label {
-	opacity: .65;
-}
-.qsm-answers-as-buttons .qmn_mc_answer_wrap input:disabled + label:hover {
+.qsm-answers-as-buttons .quiz_section .qmn_radio_answers input:disabled:not(:checked) + label.qsm-input-label,
+.qsm-answers-as-buttons .quiz_section .qmn_check_answers input:disabled:not(:checked) + label.qsm-input-label {
 	background: #fff;
 	color: #0d6efd;
+	opacity: .65;
 }
-.qsm-answers-as-buttons .qmn_mc_answer_wrap input:disabled:checked + label:hover {
-	background: #0d6efd;
-	color: #fff;
-}
-/* Correct answer highlight keeps working on buttons */
-.qsm-answers-as-buttons .quiz_section .data-correct-answer label,
-.qsm-answers-as-buttons .quiz_section .data-correct-answer input:checked + label {
+/* Instant feedback: chosen option green when correct, red when wrong;
+   the other correct options (shown after a wrong answer) get a light green. */
+.qsm-answers-as-buttons .quiz_section .data-correct-answer input + label.qsm-input-label,
+.qsm-answers-as-buttons .quiz_section .data-correct-answer input:disabled:not(:checked) + label.qsm-input-label {
 	border-color: #198754;
 	background: #d1e7dd;
 	color: #0f5132;
+	opacity: 1;
+}
+.qsm-answers-as-buttons .quiz_section .qsm-answer-chosen-correct input + label.qsm-input-label,
+.qsm-answers-as-buttons .quiz_section .qsm-answer-chosen-correct input:disabled + label.qsm-input-label {
+	border-color: #198754;
+	background: #198754;
+	color: #fff;
+	opacity: 1;
+}
+.qsm-answers-as-buttons .quiz_section .qsm-answer-chosen-wrong input + label.qsm-input-label,
+.qsm-answers-as-buttons .quiz_section .qsm-answer-chosen-wrong input:disabled + label.qsm-input-label {
+	border-color: #dc3545;
+	background: #dc3545;
+	color: #fff;
 	opacity: 1;
 }
 
@@ -963,4 +1000,8 @@ body .qsm-results-page .mlw_qmn_question .qmn_image_option:before {
 .qsm-large-text.qmn_quiz_container .qmn_btn {
 	padding: 10px 24px;
 	min-width: 120px;
+}
+
+.qsm-answers-as-buttons .quick-question-res-p {
+	margin-top: 12px;
 }
