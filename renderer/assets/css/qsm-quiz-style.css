@@ -916,10 +916,10 @@ body .qsm-results-page .mlw_qmn_question .qmn_image_option:before {
 	max-width: 100%;
 	margin: 0;
 	padding: .6rem 1.1rem;
-	border: 1px solid #0d6efd;
+	border: 1px solid #007cba;
 	border-radius: .375rem;
 	background: #fff;
-	color: #0d6efd;
+	color: #007cba;
 	line-height: 1.5;
 	text-align: left;
 	cursor: pointer;
@@ -933,12 +933,12 @@ body .qsm-results-page .mlw_qmn_question .qmn_image_option:before {
 .qsm-answers-as-buttons .quiz_section .qmn_check_answers label.qsm-input-label:hover,
 .qsm-answers-as-buttons .quiz_section .qmn_radio_answers input:checked + label.qsm-input-label,
 .qsm-answers-as-buttons .quiz_section .qmn_check_answers input:checked + label.qsm-input-label {
-	background: #0d6efd;
-	border-color: #0d6efd;
+	background: #007cba;
+	border-color: #007cba;
 	color: #fff;
 }
 .qsm-answers-as-buttons .quiz_section input:focus-visible + label.qsm-input-label {
-	box-shadow: 0 0 0 .25rem rgba(13, 110, 253, .35);
+	box-shadow: 0 0 0 .25rem rgba(0, 124, 186, .35);
 }
 /* Locked answers: no pointer, no hover effect, unselected ones faded */
 .qsm-answers-as-buttons .quiz_section .qmn_radio_answers input:disabled + label.qsm-input-label,
@@ -948,7 +948,7 @@ body .qsm-results-page .mlw_qmn_question .qmn_image_option:before {
 .qsm-answers-as-buttons .quiz_section .qmn_radio_answers input:disabled:not(:checked) + label.qsm-input-label,
 .qsm-answers-as-buttons .quiz_section .qmn_check_answers input:disabled:not(:checked) + label.qsm-input-label {
 	background: #fff;
-	color: #0d6efd;
+	color: #007cba;
 	opacity: .65;
 }
 /* Instant feedback: chosen option green when correct, red when wrong;
@@ -969,8 +969,8 @@ body .qsm-results-page .mlw_qmn_question .qmn_image_option:before {
 }
 .qsm-answers-as-buttons .quiz_section .qsm-answer-chosen-wrong input + label.qsm-input-label,
 .qsm-answers-as-buttons .quiz_section .qsm-answer-chosen-wrong input:disabled + label.qsm-input-label {
-	border-color: #dc3545;
-	background: #dc3545;
+	border-color: #d33f01;
+	background: #d33f01;
 	color: #fff;
 	opacity: 1;
 }
@@ -978,7 +978,7 @@ body .qsm-results-page .mlw_qmn_question .qmn_image_option:before {
 /* Larger text (quiz option "Use larger text in the quiz") */
 .qsm-large-text,
 .qsm-large-text .quiz_section {
-	font-size: 24px;
+	font-size: 20px !important;
 }
 .qsm-large-text .quiz_section .qmn_radio_answers label,
 .qsm-large-text .quiz_section .qmn_check_answers label,
