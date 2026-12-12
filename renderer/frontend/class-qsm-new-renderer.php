@@ -399,6 +399,16 @@ class QSM_New_Renderer {
 				'qsm-new-renderer',
 			);
 
+			// Display options stored with the quiz options (answers as buttons, larger text).
+			$display_settings = qsm_unserialize_no_objects( $qmn_quiz_options->quiz_settings ?? '' );
+			$display_options  = is_array( $display_settings ) && isset( $display_settings['quiz_options'] ) ? (array) qsm_unserialize_no_objects( $display_settings['quiz_options'] ) : array();
+			if ( ! empty( $display_options['answers_as_buttons'] ) ) {
+				$container_classes[] = 'qsm-answers-as-buttons';
+			}
+			if ( ! empty( $display_options['quiz_large_text'] ) ) {
+				$container_classes[] = 'qsm-large-text';
+			}
+
 			$container_classes = array_filter($container_classes);
 
 			$container_attr = apply_filters(

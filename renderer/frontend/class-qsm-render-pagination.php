@@ -1265,6 +1265,7 @@ class QSM_New_Pagination_Renderer {
 			<?php echo ( $this->quiz_options->pagination <= 0 ) ? 'data-pid="' . esc_attr( $qpage_id ) . '"' : 'data-apid="' . esc_attr( $pages_count ) . '"'; ?>
 			data-qpid="<?php echo esc_attr( $pages_count ); ?>" 
 			data-page="<?php echo esc_attr( $pages_count ); ?>" 
+			data-prevbtn="<?php echo esc_attr( intval( $hide_prevbtn ) ); ?>"
 			data-lazy-load="<?php echo esc_attr( $should_lazy_load ? '1' : '0' ); ?>"
 			data-question-ids="<?php echo esc_attr( $question_ids_csv ); ?>"
 			data-question-start-number="<?php echo esc_attr( $qmn_total_questions + 1 ); ?>"
@@ -1813,6 +1814,10 @@ class QSM_New_Pagination_Renderer {
 			
 			// Quiz behavior settings
 			'disable_answer'                     => $this->quiz_options->disable_answer_onselect ?? 0,
+			'hide_previous_button'               => $this->quiz_options->hide_previous_button ?? 0,
+			'explanation_after_navigation'       => $this->quiz_options->explanation_after_navigation ?? 0,
+			'read_more_text'                     => __( 'Read more', 'quiz-master-next' ),
+			'show_less_text'                     => __( 'Show less', 'quiz-master-next' ),
 			'ajax_show_correct'                  => $this->quiz_options->ajax_show_correct ?? 0,
 			'progress_bar'                       => $this->quiz_options->progress_bar ?? 0,
 			'contact_info_location'              => $this->quiz_options->contact_info_location ?? 0,

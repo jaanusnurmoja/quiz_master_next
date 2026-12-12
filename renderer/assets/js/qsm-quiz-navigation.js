@@ -504,11 +504,19 @@ if (typeof window.qsmCheckMR !== 'function') {
                     } else if (Number(quizData.enable_quick_correct_answer_info) !== 0) {
                         let data = self.qsmQuestionQuickResultJs(question_id, value, inputType, quizData.enable_quick_correct_answer_info, quizId);
                         $this.find('.quick-question-res-p, .qsm-inline-correct-info').remove();
+                        jQuery('.qsm-nav-explanations-' + quizId + ' .qsm-inline-correct-info[data-question-id="' + question_id + '"]').remove();
                         if (value && value.length > 0 && data.success !== '') {
-                            $this.append('<div class="qsm-inline-correct-info">' + self.qsmCheckShortcode(data.message) + '</div>');
+                            self.qsmAddInlineInfo(quizId, question_id, $this, self.qsmCheckShortcode(data.message));
                         }
                     }
                     
+                    // "Prevent users from changing their response" (multiple choice radios only).
+                    // Runs after the instant feedback so the correct/incorrect message and
+                    // the explanation are already on screen when the answers get locked.
+                    if (Number(quizData.disable_answer) === 1 && $i_this.is(':radio') && value !== '' && value !== undefined) {
+                        self.qsmLockAnswer($i_this, $this);
+                    }
+
                     // Trigger after select answer event (for addons)
                     $(document).trigger('qsm_after_select_answer', [quizId, question_id, value, $this, inputType]);
 
@@ -541,8 +549,9 @@ if (typeof window.qsmCheckMR !== 'function') {
                     } else if (Number(quizData.enable_quick_correct_answer_info) !== 0) {
                         let data = self.qsmQuestionQuickResultJs(question_id, checkedValues, 'checkbox', quizData.enable_quick_correct_answer_info, quizId);
                         $this.find('.quick-question-res-p, .qsm-inline-correct-info').remove();
+                        jQuery('.qsm-nav-explanations-' + quizId + ' .qsm-inline-correct-info[data-question-id="' + question_id + '"]').remove();
                         if (checkedValues.length > 0 && data.success != '') {
-                            $this.append('<div class="qsm-inline-correct-info">' + self.qsmCheckShortcode(data.message) + '</div>');
+                            self.qsmAddInlineInfo(quizId, question_id, $this, self.qsmCheckShortcode(data.message));
                         }
                     }
                     
@@ -596,6 +605,7 @@ if (typeof window.qsmCheckMR !== 'function') {
                             
                             if (!showFeedback) {
                                 $this.find('.quick-question-res-p, .qsm-inline-correct-info').remove();
+                jQuery('.qsm-nav-explanations-' + quizId + ' .qsm-inline-correct-info[data-question-id="' + question_id + '"]').remove();
                             }
                         }
                         
@@ -605,8 +615,9 @@ if (typeof window.qsmCheckMR !== 'function') {
                             } else if (Number(quizData.enable_quick_correct_answer_info) !== 0) {
                                 let data = self.qsmQuestionQuickResultJs(question_id, sendValue, 'input', quizData.enable_quick_correct_answer_info, quizId, $this.find('.qmn_fill_blank').index($i_this));
                                 $this.find('.quick-question-res-p, .qsm-inline-correct-info').remove();
+                jQuery('.qsm-nav-explanations-' + quizId + ' .qsm-inline-correct-info[data-question-id="' + question_id + '"]').remove();
                                 if (value.length > 0 && data.success != '') {
-                                    $this.append('<div class="qsm-inline-correct-info">' + self.qsmCheckShortcode(data.message) + '</div>');
+                                    self.qsmAddInlineInfo(quizId, question_id, $this, self.qsmCheckShortcode(data.message));
                                 }
                             }
                         }
@@ -1171,13 +1182,33 @@ if (typeof window.qsmCheckMR !== 'function') {
                 }
                 
                 if (quizData.currentPage < minPage) return;
+
+                // The Previous button can be hidden for the whole quiz or for a single page.
+                // Keep keyboard navigation (ArrowLeft) consistent with the hidden button.
+                if (this.isPreviousButtonHidden(quizId)) return;
                 this.goToPage(quizId, quizData.currentPage - 1);
-                
+
                 // Manage focus for accessibility
                 this.manageFocus(quizId);
-                
+
                 // Trigger previous button click event (for legacy compatibility)
                 $(document).trigger('qsm_previous_button_click_after', [quizId]);
+            },
+
+            /**
+             * Whether the Previous button must be hidden on the current page.
+             * True when the quiz-wide "Hide the Previous button" option is on, or when the
+             * current page has "Hide previous button" ticked (data-prevbtn="1").
+             */
+            isPreviousButtonHidden: function(quizId) {
+                let quizData = this.quizObjects[quizId];
+                if (!quizData) return false;
+                if (quizData.data && Number(quizData.data.hide_previous_button) === 1) {
+                    return true;
+                }
+                if (!quizData.pages || !quizData.pages.length) return false;
+                let $page = quizData.pages.eq(quizData.currentPage - 1);
+                return Number($page.attr('data-prevbtn')) === 1;
             },
 
             /**
@@ -1218,8 +1249,9 @@ if (typeof window.qsmCheckMR !== 'function') {
                     // Previous button logic:
                     // - Hide on first page when no welcome page
                     // - Hide on page 2 when there IS a welcome page (can't go back from first question page to welcome)
+                    // - Hide when the quiz or the current page has "Hide previous button" enabled
                     // - Show otherwise
-                    if (currentPage < 2) {
+                    if (currentPage < 2 || this.isPreviousButtonHidden(quizId)) {
                         $previousBtn.hide();
                     } else {
                         $previousBtn.show();
@@ -1236,6 +1268,16 @@ if (typeof window.qsmCheckMR !== 'function') {
                         
                     }
                 }
+
+                // Centre the remaining buttons when the Previous button is hidden
+                // (quiz-wide option or page setting), including the Start button.
+                jQuery('.qsm-pagination-' + quizId).toggleClass('qsm-nav-centered', this.isPreviousButtonHidden(quizId));
+
+                // Explanations placed under the navigation belong to one page each.
+                let curPage = quizData.pages && quizData.pages.length ? String(quizData.pages.eq(currentPage - 1).attr('data-page')) : '';
+                jQuery('.qsm-nav-explanations-' + quizId + ' .qsm-inline-correct-info').each(function() {
+                    jQuery(this).toggle(String(jQuery(this).attr('data-page')) === curPage);
+                });
             },
 
             /**
@@ -1891,6 +1933,7 @@ if (typeof window.qsmCheckMR !== 'function') {
                 } else {
                     // Clear existing content
                     $quizContainer.find('.qsm_results_page').remove();
+                    jQuery('.qsm-nav-explanations-' + quizId).remove();
                     
                     // Create results container
                     let $resultDiv = $('<div class="qsm_results_page qmn_results_page">');
@@ -1997,17 +2040,27 @@ if (typeof window.qsmCheckMR !== 'function') {
                 let data = this.qsmQuestionQuickResultJs(question_id, value, answer_type, quizData.enable_quick_correct_answer_info, quizId, index);
                 
                 $this.find('.quick-question-res-p, .qsm-inline-correct-info').remove();
-                $this.find('.qmn_radio_answers, .qsm-answer-options').children().removeClass('data-correct-answer');
-                
+                jQuery('.qsm-nav-explanations-' + quizId + ' .qsm-inline-correct-info[data-question-id="' + question_id + '"]').remove();
+                $this.find('.qmn_radio_answers, .qsm-answer-options').children().removeClass('data-correct-answer qsm-answer-chosen-correct qsm-answer-chosen-wrong');
+
+                // Colour the chosen option green / red (multiple choice).
+                if (value && value.length > 0 && $i_this && $i_this.is && $i_this.is(':radio') && (data.success == 'correct' || data.success == 'incorrect')) {
+                    $i_this.parent().addClass(data.success == 'correct' ? 'qsm-answer-chosen-correct' : 'qsm-answer-chosen-wrong');
+                }
+
                 if (value && value.length > 0 && data.success == 'correct') {
                     $this.append('<div style="color: green" class="quick-question-res-p qsm-correct-answer-info">' + quizData.quick_result_correct_answer_text + '</div>');
-                    $this.append('<div class="qsm-inline-correct-info">' + this.qsmCheckShortcode(data.message) + '</div>');
+                    this.qsmAddInlineInfo(quizId, question_id, $this, this.qsmCheckShortcode(data.message));
                 } else if (value && value.length > 0 && data.success == 'incorrect') {
                     if (String(quizData.highlight_correct_answer) !== '0') {
-                        $this.find('.qmn_radio_answers input[value="' + data.correct_index + '"], .qsm-answer-options input[value="' + data.correct_index + '"]').parent().addClass('data-correct-answer');
+                        // Highlight every correct option, not only the last one.
+                        let correctIndexes = Array.isArray(data.correct_indexes) && data.correct_indexes.length ? data.correct_indexes : [String(data.correct_index)];
+                        correctIndexes.forEach(function(idx) {
+                            $this.find('.qmn_radio_answers input[value="' + idx + '"], .qsm-answer-options input[value="' + idx + '"]').parent().addClass('data-correct-answer');
+                        });
                     }
                     $this.append('<div style="color: red" class="quick-question-res-p qsm-incorrect-answer-info">' + quizData.quick_result_wrong_answer_text + '</div>');
-                    $this.append('<div class="qsm-inline-correct-info">' + this.qsmCheckShortcode(data.message) + '</div>');
+                    this.qsmAddInlineInfo(quizId, question_id, $this, this.qsmCheckShortcode(data.message));
                 }
                 
                 // Render MathJax if enabled
@@ -2019,6 +2072,112 @@ if (typeof window.qsmCheckMR !== 'function') {
                 $(document).trigger('qsm_show_inline_result_after', [quizId, question_id, value, $this, answer_type, $i_this, index]);
             },
             
+            /**
+             * Output an instant-feedback explanation for a question.
+             * - Splits it at a WordPress <!--more--> tag: the part after the tag is hidden
+             *   behind a "Read more" / "Show less" toggle.
+             * - With "Show the explanation below the navigation buttons" it is placed after
+             *   the Previous / Next bar instead of inside the question, so the respondent can
+             *   continue without scrolling past a long text.
+             */
+            qsmAddInlineInfo: function(quizId, questionId, $question, html) {
+                if (!html || !String(html).trim()) return;
+                let quizData = this.getQuizData(quizId) || {};
+                let $info = $('<div class="qsm-inline-correct-info"></div>').html(html);
+                this.qsmApplyMoreTag($info, quizData);
+
+                let $nav = jQuery('.qsm-pagination-' + quizId).last();
+                if (Number(quizData.explanation_after_navigation) === 1 && $nav.length) {
+                    let $page = $question.closest('.qsm-page');
+                    $info.attr({
+                        'data-question-id': questionId,
+                        'data-page': $page.length ? $page.attr('data-page') : ''
+                    });
+                    let $box = jQuery('.qsm-nav-explanations-' + quizId);
+                    if (!$box.length) {
+                        $box = $('<div class="qsm-nav-explanations qsm-nav-explanations-' + quizId + '"></div>');
+                        $nav.after($box);
+                    }
+                    $box.append($info);
+                } else {
+                    $question.append($info);
+                }
+            },
+
+            /**
+             * Replace a WordPress "more" comment inside $info with a show/hide toggle.
+             * Accepts <!--more--> and <!--more Custom label-->.
+             */
+            qsmApplyMoreTag: function($info, quizData) {
+                let root = $info[0];
+                let walker = document.createTreeWalker(root, NodeFilter.SHOW_COMMENT, null);
+                let comment = null;
+                while (walker.nextNode()) {
+                    if (/^\s*more(\s[\s\S]*)?$/i.test(walker.currentNode.nodeValue)) {
+                        comment = walker.currentNode;
+                        break;
+                    }
+                }
+                if (!comment) return;
+
+                let custom = (comment.nodeValue.replace(/^\s*more\s*/i, '') || '').trim();
+
+                // Move everything that follows the tag into a hidden wrapper, keeping the
+                // markup balanced when the tag sits inside <p> etc.
+                let tail = document.createDocumentFragment();
+                let node = comment;
+                for (;;) {
+                    let parent = node.parentNode;
+                    let sibs = [];
+                    for (let n = node.nextSibling; n; n = n.nextSibling) sibs.push(n);
+                    sibs.forEach(function(s) { tail.appendChild(s); });
+                    if (parent === root) break;
+                    let clone = parent.cloneNode(false);
+                    clone.appendChild(tail);
+                    tail = document.createDocumentFragment();
+                    tail.appendChild(clone);
+                    node = parent;
+                }
+                let top = comment.parentNode;
+                top.removeChild(comment);
+                while (top !== root && !top.hasChildNodes()) {
+                    let up = top.parentNode;
+                    up.removeChild(top);
+                    top = up;
+                }
+
+                let $more = $('<div class="qsm-more-content" hidden></div>').append(tail);
+                $more.find('p:empty').remove();
+                if (!$.trim($more.text()) && !$more.find('img,iframe,video,audio').length) return;
+
+                let readMore = custom || quizData.read_more_text || 'Read more';
+                let showLess = quizData.show_less_text || 'Show less';
+                let $btn = $('<button type="button" class="qsm-more-toggle" aria-expanded="false"></button>').text(readMore);
+                $btn.on('click', function(e) {
+                    e.preventDefault();
+                    let open = $more.prop('hidden');
+                    $more.prop('hidden', !open);
+                    $btn.attr('aria-expanded', open ? 'true' : 'false').text(open ? showLess : readMore);
+                });
+                $info.append($btn, $more);
+            },
+
+            /**
+             * Lock a multiple choice question after the respondent has picked an answer.
+             * All radio buttons of the question are disabled (the selected one stays checked).
+             * submitForm() re-enables inputs before it builds the FormData, so the locked
+             * answer is still submitted.
+             */
+            qsmLockAnswer: function($radio, $question) {
+                let name = $radio.attr('name');
+                if (!name) return;
+                let $section = ($question && $question.length) ? $question : $radio.closest('.quiz_section, .qsm-question');
+                $section.find('input[type="radio"]').filter(function() {
+                    return this.name === name;
+                }).prop('disabled', true).attr('aria-disabled', 'true');
+                $section.addClass('qsm-answer-locked');
+            },
+
             /**
              * Add spinner loader (matching legacy addSpinnerLoader)
              */
@@ -2152,8 +2311,19 @@ if (typeof window.qsmCheckMR !== 'function') {
                         got_ans = true;
                     }
                     
+                    // Every answer flagged as correct (a question can have several).
+                    let correct_indexes = [];
+                    if (answer_array) {
+                        for (let key in answer_array) {
+                            if (1 == answer_array[key][2]) {
+                                correct_indexes.push(String(key));
+                            }
+                        }
+                    }
+
                     let returnObject = {
                         "correct_index": correct_index,
+                        "correct_indexes": correct_indexes,
                         "success": correct_answer ? 'correct' : 'incorrect',
                         "message": show_correct_info && got_ans ? correct_info_text : ""
                     };

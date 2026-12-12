@@ -13,3 +13,10 @@
 	vertical-align:top !important;
 	text-decoration: none;
 }
+
+/* Quiz option "Prevent users from changing their response": answers are locked after selection */
+.qsm-answer-locked .qmn_radio_answers label,
+.qsm-answer-locked .qsm-answer-options label,
+.qsm-answer-locked input[type="radio"]:disabled {
+	cursor: not-allowed;
+}

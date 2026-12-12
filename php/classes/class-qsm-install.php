@@ -406,6 +406,46 @@ class QSM_Install {
 					),
 					'default' => 0,
 				),
+				'hide_previous_button'    => array(
+					'type'    => 'checkbox',
+					'options' => array(
+						array(
+							'label' => __( 'Hide the Previous button on all pages.', 'quiz-master-next' ) . $i_tag . '(' . __( 'To hide it on selected pages only, use "Hide previous button" in the page settings', 'quiz-master-next' ) . ')</i>',
+							'value' => 1,
+						),
+					),
+					'default' => 0,
+				),
+				'answers_as_buttons'      => array(
+					'type'    => 'checkbox',
+					'options' => array(
+						array(
+							'label' => __( 'Show answer options as buttons (Bootstrap style).', 'quiz-master-next' ) . $i_tag . '(' . __( 'Applies to multiple choice and checkbox questions', 'quiz-master-next' ) . ')</i>',
+							'value' => 1,
+						),
+					),
+					'default' => 0,
+				),
+				'quiz_large_text'         => array(
+					'type'    => 'checkbox',
+					'options' => array(
+						array(
+							'label' => __( 'Use larger text in the quiz.', 'quiz-master-next' ),
+							'value' => 1,
+						),
+					),
+					'default' => 0,
+				),
+				'explanation_after_navigation' => array(
+					'type'    => 'checkbox',
+					'options' => array(
+						array(
+							'label' => __( 'Show the correct answer explanation below the navigation buttons.', 'quiz-master-next' ) . $i_tag . '(' . __( 'Respondents can continue without scrolling past a long explanation. Add a &lt;!--more--&gt; tag to the explanation to hide the rest behind a "Read more" link', 'quiz-master-next' ) . ')</i>',
+							'value' => 1,
+						),
+					),
+					'default' => 0,
+				),
 			),
 			'container_class' => 'qsm-small-input-field',
 			'option_tab'      => 'quiz_submission',
