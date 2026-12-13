@@ -190,7 +190,8 @@ function qsm_generate_fb_header_metadata() {
 			$is_new_format = $mlwQuizMasterNext->pluginHelper->is_new_format_result( $results_data );
 			if ( $is_new_format ) {
 				// Load answers and meta from new tables
-				$results  = $mlwQuizMasterNext->pluginHelper->get_formated_result_data( $result_id );
+				// Takes the numeric result row id, not the public unique id from the URL.
+				$results  = $mlwQuizMasterNext->pluginHelper->get_formated_result_data( $results_data->result_id );
 			} else {
 				// Load legacy serialized results
 				$results = maybe_unserialize( $results_data->quiz_results );
@@ -233,6 +234,9 @@ function qsm_generate_fb_header_metadata() {
 				'total_score'            => $results_data->correct_score,
 				'total_correct'          => $results_data->correct,
 				'total_questions'        => $results_data->total,
+				'total_possible_points'     => isset( $results['total_possible_points'] ) ? $results['total_possible_points'] : 0,
+				'minimum_possible_points'   => isset( $results['minimum_possible_points'] ) ? $results['minimum_possible_points'] : 0,
+				'total_attempted_questions' => isset( $results['total_attempted_questions'] ) ? $results['total_attempted_questions'] : 0,
 				'comments'               => $results[2],
 				'question_answers_array' => $results[1],
 				'contact'                => $results['contact'],
@@ -252,15 +256,39 @@ function qsm_generate_fb_header_metadata() {
 			if ( ! empty($get_fb_sharing_image) && filter_var($get_fb_sharing_image, FILTER_VALIDATE_URL) ) {
 				$default_fb_image = esc_url($get_fb_sharing_image);
 			}
-			$post     = $wp_query->get_queried_object();
-			$pagename = $post->post_title;
+			// Optional: draw the shared message on an image and use it as og:image.
+			$generated_image = '';
+			if ( $mlwQuizMasterNext->pluginHelper->get_section_setting( 'quiz_options', 'share_image_enabled', 0 ) && class_exists( 'QSM_Share_Image' ) ) {
+				$image_message   = '' !== trim( wp_strip_all_tags( $sharing ) ) ? $sharing : $results_data->quiz_name;
+				$generated_image = QSM_Share_Image::get_url(
+					$results_data->unique_id,
+					$image_message,
+					$results_data->quiz_name,
+					$mlwQuizMasterNext->pluginHelper->get_section_setting( 'quiz_options', 'share_image_color', '' )
+				);
+				if ( $generated_image ) {
+					$default_fb_image = $generated_image;
+				}
+			}
+			$post      = $wp_query->get_queried_object();
+			$pagename  = ( $post && isset( $post->post_title ) ) ? $post->post_title : $results_data->quiz_name;
 			$result_id = sanitize_text_field( wp_unslash( $_GET['result_id'] ) );
+			// og:url has to be the URL that was shared, otherwise Facebook follows it to another page.
+			$share_page = ( $post && isset( $post->ID ) ) ? get_permalink( $post->ID ) : $sharing_page_id;
+			$share_url  = qsm_append_result_id( $share_page, rawurlencode( $result_id ) );
 			?>
-			<meta property="og:url" content="<?php echo esc_url( $sharing_page_id ) . '?result_id=' . esc_attr( $result_id ); ?>" />
+			<meta property="og:url" content="<?php echo esc_url( $share_url ); ?>" />
 			<meta property="og:type" content="article" />
 			<meta property="og:title" content="<?php echo esc_attr( $pagename ); ?>" />
 			<meta property="og:description" content="<?php echo esc_attr( $sharing ); ?>" />
 			<meta property="og:image" content="<?php echo esc_url( $default_fb_image ); ?>" />
+			<?php if ( $generated_image ) : ?>
+			<meta property="og:image:width" content="<?php echo esc_attr( QSM_Share_Image::WIDTH ); ?>" />
+			<meta property="og:image:height" content="<?php echo esc_attr( QSM_Share_Image::HEIGHT ); ?>" />
+			<meta property="og:image:type" content="image/png" />
+			<meta property="og:image:alt" content="<?php echo esc_attr( QSM_Share_Image::plain_text( $sharing ) ); ?>" />
+			<meta name="twitter:card" content="summary_large_image" />
+			<?php endif; ?>
 			<meta property="fb:app_id" content="<?php echo esc_attr( $facebook_app_id ); ?>" />
 			<?php
 		}
@@ -269,6 +297,51 @@ function qsm_generate_fb_header_metadata() {
 
 add_action( 'wp_head', 'qsm_generate_fb_header_metadata' );
 
+
+/**
+ * Base URL a result is shared from.
+ *
+ * Prefers the page the respondent actually took the quiz on (the quiz is often
+ * embedded with a shortcode on another page, while the qsm_quiz post may be hidden
+ * or not exist publicly), then the current singular page, then the quiz post itself.
+ *
+ * @since 11.3.4
+ * @param int $quiz_id Quiz ID.
+ * @return string URL without a result_id parameter, or an empty string.
+ */
+function qsm_get_share_base_url( $quiz_id ) {
+	$url = '';
+	if ( function_exists( 'wp_doing_ajax' ) && wp_doing_ajax() ) {
+		$referer = wp_get_referer();
+		if ( $referer ) {
+			$referer = wp_validate_redirect( strtok( $referer, '#' ), '' );
+			if ( $referer ) {
+				$url = remove_query_arg( 'result_id', $referer );
+			}
+		}
+	} elseif ( is_singular() ) {
+		$url = get_permalink( get_queried_object_id() );
+	}
+	if ( empty( $url ) ) {
+		$url = qsm_get_post_id_from_quiz_id( $quiz_id );
+	}
+	return (string) apply_filters( 'qsm_share_base_url', $url, $quiz_id );
+}
+
+/**
+ * Appends the result id placeholder / value to a share URL.
+ *
+ * @since 11.3.4
+ * @param string $url       Base URL.
+ * @param string $result_id Result id or the %FB_RESULT_ID% placeholder.
+ * @return string
+ */
+function qsm_append_result_id( $url, $result_id ) {
+	if ( '' === $url ) {
+		return '';
+	}
+	return $url . ( false !== strpos( $url, '?' ) ? '&' : '?' ) . 'result_id=' . $result_id;
+}
 
 /**
  * @since QSM 6.4.6
