@@ -794,6 +794,16 @@ class QSM_Install {
 					),
 					'default' => 0,
 				),
+				'disable_result_id_link' => array(
+					'type'    => 'checkbox',
+					'options' => array(
+						array(
+							'label' => __( 'Do not show result pages from ?result_id= links.', 'quiz-master-next' ) . ' <i class="qsm-font-light">(' . __( 'Visitors who open such a link get the quiz instead of another respondent\'s answers. Also switches off the %RESULT_LINK% page for this quiz.', 'quiz-master-next' ) . ')</i>',
+							'value' => 1,
+						),
+					),
+					'default' => 0,
+				),
 				'share_text_as_title'   => array(
 					'type'    => 'checkbox',
 					'options' => array(

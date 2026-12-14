@@ -373,12 +373,26 @@ function qsm_append_share_id( $url, $token, $param = 'qsm_share' ) {
 }
 
 /**
+ * Whether ?result_id= result pages are switched off for a quiz.
+ *
+ * @since 11.3.4
+ * @param int $quiz_id Quiz ID.
+ * @return bool
+ */
+function qsm_is_result_link_disabled( $quiz_id ) {
+	global $mlwQuizMasterNext;
+	$mlwQuizMasterNext->pluginHelper->prepare_quiz( intval( $quiz_id ) );
+	return (bool) $mlwQuizMasterNext->pluginHelper->get_section_setting( 'quiz_options', 'disable_result_id_link', 0 );
+}
+
+/**
  * Removes the share token from the address bar after the page has loaded, so the
  * visitor sees (and bookmarks) the plain quiz URL. Crawlers do not run JS and still
  * get the preview tags.
  */
 function qsm_clean_share_url_script() {
-	if ( empty( $_GET['qsm_share'] ) ) {
+	$strip_result_id = ! empty( $GLOBALS['qsm_strip_result_id'] );
+	if ( empty( $_GET['qsm_share'] ) && ! $strip_result_id ) {
 		return;
 	}
 	?>
@@ -386,6 +400,9 @@ function qsm_clean_share_url_script() {
 	try {
 		var u = new URL(window.location.href);
 		u.searchParams.delete('qsm_share');
+		<?php if ( $strip_result_id ) : ?>
+		u.searchParams.delete('result_id');
+		<?php endif; ?>
 		window.history.replaceState(null, '', u.pathname + u.search + u.hash);
 	} catch (e) {}
 	</script>

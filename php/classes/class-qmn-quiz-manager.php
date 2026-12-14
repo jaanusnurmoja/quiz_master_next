@@ -513,7 +513,11 @@ class QMNQuizManager {
 		$return_display   = '';
 
 		ob_start();
-		if ( isset( $_GET['result_id'] ) && '' !== $_GET['result_id'] ) {
+		$result_link_disabled = qsm_is_result_link_disabled( $quiz );
+		if ( $result_link_disabled && isset( $_GET['result_id'] ) && '' !== $_GET['result_id'] ) {
+			$GLOBALS['qsm_strip_result_id'] = true;
+		}
+		if ( ! $result_link_disabled && isset( $_GET['result_id'] ) && '' !== $_GET['result_id'] ) {
 			$result_unique_id = sanitize_text_field( wp_unslash( $_GET['result_id'] ) );
 			// Security: the unique_id is later concatenated into a shortcode string passed to
 			// do_shortcode(), so strip shortcode delimiters to prevent arbitrary shortcode
