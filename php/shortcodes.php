@@ -177,13 +177,21 @@ add_action( 'wp_enqueue_scripts', 'qsm_load_main_scripts' );
  */
 function qsm_generate_fb_header_metadata() {
 	global $mlwQuizMasterNext, $wpdb, $wp_query;
-	if ( isset( $_GET['result_id'] ) && '' !== $_GET['result_id'] ) {
+	// New share links use "qsm_share" (the quiz page is shown normally, nothing of the
+	// respondent's answers is displayed). "result_id" is still read so older shared links keep their preview.
+	$share_param = '';
+	if ( isset( $_GET['qsm_share'] ) && '' !== $_GET['qsm_share'] ) {
+		$share_param = 'qsm_share';
+	} elseif ( isset( $_GET['result_id'] ) && '' !== $_GET['result_id'] ) {
+		$share_param = 'result_id';
+	}
+	if ( '' !== $share_param ) {
 		$settings        = (array) get_option( 'qmn-settings' );
 		$facebook_app_id = '594986844960937';
 		if ( isset( $settings['facebook_app_id'] ) ) {
 			$facebook_app_id = esc_js( $settings['facebook_app_id'] );
 		}
-		$result_id    = sanitize_text_field( wp_unslash( $_GET['result_id'] ) );
+		$result_id    = sanitize_text_field( wp_unslash( $_GET[ $share_param ] ) );
 		$results_data = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}mlw_results WHERE unique_id = %s", $result_id ) );
 		if ( $results_data ) {
 			// Prepare responses array.
@@ -276,10 +284,10 @@ function qsm_generate_fb_header_metadata() {
 			}
 			$post      = $wp_query->get_queried_object();
 			$pagename  = ( $post && isset( $post->post_title ) ) ? $post->post_title : $results_data->quiz_name;
-			$result_id = sanitize_text_field( wp_unslash( $_GET['result_id'] ) );
+			$result_id = sanitize_text_field( wp_unslash( $_GET[ $share_param ] ) );
 			// og:url has to be the URL that was shared, otherwise Facebook follows it to another page.
 			$share_page = ( $post && isset( $post->ID ) ) ? get_permalink( $post->ID ) : $sharing_page_id;
-			$share_url  = qsm_append_result_id( $share_page, rawurlencode( $result_id ) );
+			$share_url  = qsm_append_share_id( $share_page, rawurlencode( $result_id ), $share_param );
 			?>
 			<meta property="og:url" content="<?php echo esc_url( $share_url ); ?>" />
 			<meta property="og:type" content="article" />
@@ -323,7 +331,7 @@ add_action( 'wp_head', 'qsm_generate_fb_header_metadata' );
  *
  * @since 11.3.4
  * @param int $quiz_id Quiz ID.
- * @return string URL without a result_id parameter, or an empty string.
+ * @return string URL without a result_id / qsm_share parameter, or an empty string.
  */
 function qsm_get_share_base_url( $quiz_id ) {
 	$url = '';
@@ -332,7 +340,7 @@ function qsm_get_share_base_url( $quiz_id ) {
 		if ( $referer ) {
 			$referer = wp_validate_redirect( strtok( $referer, '#' ), '' );
 			if ( $referer ) {
-				$url = remove_query_arg( 'result_id', $referer );
+				$url = remove_query_arg( array( 'result_id', 'qsm_share' ), $referer );
 			}
 		}
 	} elseif ( is_singular() ) {
@@ -345,19 +353,63 @@ function qsm_get_share_base_url( $quiz_id ) {
 }
 
 /**
- * Appends the result id placeholder / value to a share URL.
+ * Appends the share token (or the %FB_RESULT_ID% placeholder) to a share URL.
+ *
+ * The parameter is "qsm_share", not "result_id": "result_id" makes QSM display the
+ * respondent's full result page, "qsm_share" only lets crawlers read the preview tags
+ * while people who open the link get the normal quiz page.
  *
  * @since 11.3.4
- * @param string $url       Base URL.
- * @param string $result_id Result id or the %FB_RESULT_ID% placeholder.
+ * @param string $url   Base URL.
+ * @param string $token Unique id of the result or the %FB_RESULT_ID% placeholder.
+ * @param string $param Query parameter name.
  * @return string
  */
-function qsm_append_result_id( $url, $result_id ) {
+function qsm_append_share_id( $url, $token, $param = 'qsm_share' ) {
 	if ( '' === $url ) {
 		return '';
 	}
-	return $url . ( false !== strpos( $url, '?' ) ? '&' : '?' ) . 'result_id=' . $result_id;
+	return $url . ( false !== strpos( $url, '?' ) ? '&' : '?' ) . $param . '=' . $token;
 }
+
+/**
+ * Whether ?result_id= result pages are switched off for a quiz.
+ *
+ * @since 11.3.4
+ * @param int $quiz_id Quiz ID.
+ * @return bool
+ */
+function qsm_is_result_link_disabled( $quiz_id ) {
+	global $mlwQuizMasterNext;
+	$mlwQuizMasterNext->pluginHelper->prepare_quiz( intval( $quiz_id ) );
+	return (bool) $mlwQuizMasterNext->pluginHelper->get_section_setting( 'quiz_options', 'disable_result_id_link', 0 );
+}
+
+/**
+ * Removes the share token from the address bar after the page has loaded, so the
+ * visitor sees (and bookmarks) the plain quiz URL. Crawlers do not run JS and still
+ * get the preview tags.
+ */
+function qsm_clean_share_url_script() {
+	$strip_result_id = ! empty( $GLOBALS['qsm_strip_result_id'] );
+	if ( empty( $_GET['qsm_share'] ) && ! $strip_result_id ) {
+		return;
+	}
+	?>
+	<script>
+	try {
+		var u = new URL(window.location.href);
+		u.searchParams.delete('qsm_share');
+		<?php if ( $strip_result_id ) : ?>
+		u.searchParams.delete('result_id');
+		<?php endif; ?>
+		window.history.replaceState(null, '', u.pathname + u.search + u.hash);
+	} catch (e) {}
+	</script>
+	<?php
+}
+add_action( 'wp_footer', 'qsm_clean_share_url_script' );
+
 
 /**
  * @since QSM 6.4.6

@@ -325,7 +325,11 @@ class QSM_New_Renderer {
 		
 		
 		if ( isset( $_GET['result_id'] ) && '' !== $_GET['result_id'] ) {
-			return $this->render_result_page();
+			if ( ! qsm_is_result_link_disabled( $quiz ) ) {
+				return $this->render_result_page();
+			}
+			// Result pages by link are switched off for this quiz: show the quiz and tidy the address bar.
+			$GLOBALS['qsm_strip_result_id'] = true;
 		}
 		
 		ob_start();
