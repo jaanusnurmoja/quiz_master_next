@@ -260,11 +260,15 @@ function qsm_generate_fb_header_metadata() {
 			$generated_image = '';
 			if ( $mlwQuizMasterNext->pluginHelper->get_section_setting( 'quiz_options', 'share_image_enabled', 0 ) && class_exists( 'QSM_Share_Image' ) ) {
 				$image_message   = '' !== trim( wp_strip_all_tags( $sharing ) ) ? $sharing : $results_data->quiz_name;
+				// The header image set as "logo for Facebook sharing" (not the plugin's own default icon) becomes the background.
+				$header_image = $mlwQuizMasterNext->pluginHelper->get_section_setting( 'quiz_options', 'result_page_fb_image', '' );
+				$header_image = ( $header_image && false === strpos( $header_image, 'assets/icon-200x200.png' ) ) ? $header_image : '';
 				$generated_image = QSM_Share_Image::get_url(
 					$results_data->unique_id,
 					$image_message,
 					$results_data->quiz_name,
-					$mlwQuizMasterNext->pluginHelper->get_section_setting( 'quiz_options', 'share_image_color', '' )
+					$mlwQuizMasterNext->pluginHelper->get_section_setting( 'quiz_options', 'share_image_color', '' ),
+					$header_image
 				);
 				if ( $generated_image ) {
 					$default_fb_image = $generated_image;
@@ -279,8 +283,20 @@ function qsm_generate_fb_header_metadata() {
 			?>
 			<meta property="og:url" content="<?php echo esc_url( $share_url ); ?>" />
 			<meta property="og:type" content="article" />
-			<meta property="og:title" content="<?php echo esc_attr( $pagename ); ?>" />
-			<meta property="og:description" content="<?php echo esc_attr( $sharing ); ?>" />
+			<?php
+			// Alternative: show the sharing text as the title of the shared post (bold line under the image).
+			$og_title       = $pagename;
+			$og_description = $sharing;
+			if ( $mlwQuizMasterNext->pluginHelper->get_section_setting( 'quiz_options', 'share_text_as_title', 0 ) && class_exists( 'QSM_Share_Image' ) ) {
+				$title_text = QSM_Share_Image::plain_text( $sharing );
+				if ( '' !== $title_text ) {
+					$og_title       = preg_replace( '/\s*\n\s*/u', ' ', $title_text );
+					$og_description = $pagename;
+				}
+			}
+			?>
+			<meta property="og:title" content="<?php echo esc_attr( $og_title ); ?>" />
+			<meta property="og:description" content="<?php echo esc_attr( $og_description ); ?>" />
 			<meta property="og:image" content="<?php echo esc_url( $default_fb_image ); ?>" />
 			<?php if ( $generated_image ) : ?>
 			<meta property="og:image:width" content="<?php echo esc_attr( QSM_Share_Image::WIDTH ); ?>" />

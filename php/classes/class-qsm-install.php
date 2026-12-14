@@ -788,7 +788,17 @@ class QSM_Install {
 					'type'    => 'checkbox',
 					'options' => array(
 						array(
-							'label' => __( 'Show the shared result as an image on Facebook.', 'quiz-master-next' ) . ' <i class="qsm-font-light">(' . __( 'The "Facebook Sharing Text" with the respondent\'s result is drawn on an image that is used instead of the logo above. Needs the PHP GD extension.', 'quiz-master-next' ) . ')</i>',
+							'label' => __( 'Show the shared result as an image on Facebook.', 'quiz-master-next' ) . ' <i class="qsm-font-light">(' . __( 'The "Facebook Sharing Text" with the respondent\'s result is written on the lower half of the logo/header image above (or on a coloured background if no image is set). Needs the PHP GD extension.', 'quiz-master-next' ) . ')</i>',
+							'value' => 1,
+						),
+					),
+					'default' => 0,
+				),
+				'share_text_as_title'   => array(
+					'type'    => 'checkbox',
+					'options' => array(
+						array(
+							'label' => __( 'Show the Facebook Sharing Text as the title of the shared post.', 'quiz-master-next' ) . ' <i class="qsm-font-light">(' . __( 'The text appears as the bold title under the image; the page title moves to the description.', 'quiz-master-next' ) . ')</i>',
 							'value' => 1,
 						),
 					),
