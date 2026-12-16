@@ -289,6 +289,7 @@ function qsm_generate_fb_header_metadata() {
 			$share_page = ( $post && isset( $post->ID ) ) ? get_permalink( $post->ID ) : $sharing_page_id;
 			$share_url  = qsm_append_share_id( $share_page, rawurlencode( $result_id ), $share_param );
 			?>
+			<!-- qsm-share-start -->
 			<meta property="og:url" content="<?php echo esc_url( $share_url ); ?>" />
 			<meta property="og:type" content="article" />
 			<?php
@@ -314,12 +315,52 @@ function qsm_generate_fb_header_metadata() {
 			<meta name="twitter:card" content="summary_large_image" />
 			<?php endif; ?>
 			<meta property="fb:app_id" content="<?php echo esc_attr( $facebook_app_id ); ?>" />
+			<!-- qsm-share-end -->
 			<?php
 		}
 	}
 }
 
 add_action( 'wp_head', 'qsm_generate_fb_header_metadata' );
+
+/**
+ * On share links, start buffering the page so that Open Graph / Twitter tags printed by
+ * the theme or other plugins (SEO and social plugins) can be removed. Facebook uses the
+ * first og:title / og:image it finds, so a duplicate printed earlier hides the preview
+ * built from the result. Can be switched off with the qsm_strip_foreign_og_tags filter.
+ */
+function qsm_start_share_buffer() {
+	if ( empty( $_GET['qsm_share'] ) && empty( $_GET['result_id'] ) ) {
+		return;
+	}
+	if ( ! apply_filters( 'qsm_strip_foreign_og_tags', true ) ) {
+		return;
+	}
+	ob_start( 'qsm_strip_foreign_og_tags' );
+}
+add_action( 'template_redirect', 'qsm_start_share_buffer', 0 );
+
+/**
+ * Output buffer callback: keeps only QSM's own og:/twitter:/article: meta tags.
+ *
+ * @param string $html Page HTML.
+ * @return string
+ */
+function qsm_strip_foreign_og_tags( $html ) {
+	$start = strpos( $html, '<!-- qsm-share-start -->' );
+	$end   = strpos( $html, '<!-- qsm-share-end -->' );
+	if ( false === $start || false === $end || $end < $start ) {
+		return $html; // No result found, nothing of ours to protect.
+	}
+	$end   += strlen( '<!-- qsm-share-end -->' );
+	$ours   = substr( $html, $start, $end - $start );
+	$before = substr( $html, 0, $start );
+	$after  = substr( $html, $end );
+	$re     = '#<meta\s[^>]*?(?:property|name)\s*=\s*["\'](?:og:|twitter:|article:|fb:)[^"\']*["\'][^>]*>\s*#i';
+	$before = preg_replace( $re, '', $before );
+	$after  = preg_replace( $re, '', $after );
+	return $before . $ours . $after;
+}
 
 
 /**
