@@ -170,6 +170,31 @@ if (typeof window.qsmCheckMR !== 'function') {
 
 
             /**
+             * Browsers restore form state when a page is reloaded or reopened (Firefox even
+             * restores "disabled"), and the back/forward cache brings back the page exactly as it
+             * was left, including answers, locked options and explanations. A visitor would then
+             * open the quiz with the first questions already answered. This puts the form back
+             * to the state it was rendered in.
+             */
+            resetRestoredState: function(quizId, quizObj) {
+                let $container = quizObj.quizContainer;
+                let form = quizObj.form && quizObj.form[0];
+                if (!form) return;
+                form.setAttribute('autocomplete', 'off');
+                let dirty = $container.find('input[type="radio"]:checked').filter(function() {
+                    return this.value !== '';
+                }).length || $container.find('input[type="radio"]:disabled, input[type="checkbox"]:checked').length;
+                if (!dirty) return;
+                form.reset();
+                $container.find('input[type="radio"]').prop('disabled', false).removeAttr('aria-disabled');
+                $container.find('.qsm-answer-locked').removeClass('qsm-answer-locked');
+                $container.find('.qsm-answer-chosen-correct, .qsm-answer-chosen-wrong, .data-correct-answer')
+                    .removeClass('qsm-answer-chosen-correct qsm-answer-chosen-wrong data-correct-answer');
+                $container.find('.quick-question-res-p, .qsm-inline-correct-info').remove();
+                jQuery('.qsm-nav-explanations-' + quizId).empty();
+            },
+
+            /**
              * Initialize a specific quiz
              */
             initQuiz: function(quizId, $quizContainer,initialPage) {
@@ -180,6 +205,9 @@ if (typeof window.qsmCheckMR !== 'function') {
                 if ( localStorage.getItem('mlw_quiz_start_date' + quizId) == null ) {
                     localStorage.setItem('mlw_quiz_start_date' + quizId, qmn_ajax_object.start_date);
                 }
+
+                // A new visitor must always start from a clean quiz (see resetRestoredState).
+                this.resetRestoredState(quizId, quizObj);
 
                 // Replace the rendered nonce and unique key with fresh ones
                 this.refreshSubmissionKeys(quizId, quizObj);
@@ -2628,6 +2656,16 @@ if (typeof window.qsmCheckMR !== 'function') {
      */
     $(document).on('qsm_content_loaded', function() {
         QSMPagination.Navigation.init();
+    });
+
+    /**
+     * Back/forward cache: the page comes back exactly as it was left (answers, locks,
+     * explanations) without running any script again. Reload it so the quiz starts clean.
+     */
+    window.addEventListener('pageshow', function(event) {
+        if (event.persisted && document.querySelector('.qsm-quiz-container .qsm-answer-locked, .qsm-quiz-container .qsm-inline-correct-info, .qsm-quiz-container input[type="radio"]:checked:not([value=""])')) {
+            window.location.reload();
+        }
     });
 
 })(jQuery);
