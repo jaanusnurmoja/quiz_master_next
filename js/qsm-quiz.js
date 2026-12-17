@@ -1086,42 +1086,70 @@ function qmnInit() {
 
 			if (qmn_quiz_data[key].disable_answer === '1') {
 
+				// Locked answers are remembered so that reloading the page does not allow answering again.
+				// They are kept in sessionStorage (gone when the tab is closed) and expire after 30 minutes,
+				// otherwise an abandoned attempt would come back pre-answered on every later visit.
+				var qsmDaStore = {
+					ttl: 30 * 60 * 1000,
+					read: function () {
+						var all = {};
+						try {
+							all = JSON.parse(sessionStorage.getItem('qsm_disable_answer') || '{}') || {};
+						} catch (e) {
+							all = {};
+						}
+						return all;
+					},
+					write: function (all) {
+						try {
+							sessionStorage.setItem('qsm_disable_answer', JSON.stringify(all));
+						} catch (e) {}
+					},
+					get: function (quizKey) {
+						var all = this.read();
+						var entry = all[quizKey];
+						if (!entry || !Array.isArray(entry.answers) || (Date.now() - entry.time) > this.ttl) {
+							if (entry) {
+								delete all[quizKey];
+								this.write(all);
+							}
+							return [];
+						}
+						return entry.answers;
+					},
+					add: function (quizKey, group, value) {
+						var all = this.read();
+						var answers = this.get(quizKey);
+						if (!answers.some(function (a) { return a[0] === group; })) {
+							answers.push([group, value]);
+						}
+						all[quizKey] = { time: Date.now(), answers: answers };
+						this.write(all);
+					},
+					clear: function (quizKey) {
+						var all = this.read();
+						delete all[quizKey];
+						this.write(all);
+					}
+				};
+				// The old versions kept this in localStorage forever; drop it.
+				try {
+					localStorage.removeItem('disable_answer');
+				} catch (e) {}
+
 				jQuery('#quizForm' + qmn_quiz_data[key].quiz_id + ' .qmn_quiz_radio').change(function () {
 					var radio_group = jQuery(this).attr('name');
 					jQuery('input[type=radio][name=' + radio_group + ']').prop('disabled', true);
-					let radio_value = jQuery(this).val();
-					let disableAnswer = {};
-					if (localStorage.getItem("disable_answer")) {
-						disableAnswer = JSON.parse(localStorage.getItem("disable_answer"));
-					}
-					if (!disableAnswer[key]) {
-						disableAnswer[key] = [];
-					}
-					let disabledQuestions = disableAnswer[key].map(element => element[0]);
-					if (!disabledQuestions.includes(radio_group)) {
-						disableAnswer[key].push([radio_group, radio_value]);
-					}
-					localStorage.setItem("disable_answer", JSON.stringify(disableAnswer));
+					qsmDaStore.add(key, radio_group, jQuery(this).val());
 				});
 
-				if (localStorage.getItem("disable_answer")) {
-					let disabledAnswer = JSON.parse(localStorage.getItem("disable_answer"));
-					if (disabledAnswer[key]) {
-						disabledAnswer[key].forEach(element => {
-							let element1 = element[1].replaceAll(' ', '-');
-							jQuery('#' + element[0] + '-' + element1 + ' input').prop('checked', true).trigger('change');
-						});
-					}
-				}
+				qsmDaStore.get(key).forEach(function (element) {
+					var element1 = String(element[1]).replaceAll(' ', '-');
+					jQuery('#' + element[0] + '-' + element1 + ' input').prop('checked', true).trigger('change');
+				});
 				jQuery(document).on('qsm_after_quiz_submit', function (event, quiz_form_id) {
 					event.preventDefault();
-					if (localStorage.getItem("disable_answer")) {
-						let disabledAnswer2 = JSON.parse(localStorage.getItem("disable_answer"));
-						if (disabledAnswer2[key]) {
-							delete disabledAnswer2[key];
-							localStorage.setItem("disable_answer", JSON.stringify(disabledAnswer2));
-						}
-					}
+					qsmDaStore.clear(key);
 				});
 			}
 
