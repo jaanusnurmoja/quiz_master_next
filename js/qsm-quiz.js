@@ -1151,19 +1151,18 @@ function qmnInit() {
 					qsmDaStore.add(key, radio_group, jQuery(this).val());
 				});
 
-        // Restore after the remaining init code and add-on listeners are bound (QSM.init(), Ultimate's
-        // qsm_after_select_answer, ...), so the restored answer counts for real-time results and
-        // "Prevent quiz progression" exactly like an answer the user just picked.
-        setTimeout(function () {
-          qsmDaStore.get(key).forEach(function (element) {
-            // Match the saved answer by input name and value. The wrapper ids use the answer's
-            // position, not its value, so the old '#question<id>-<value>' lookup never matched.
-            jQuery('#quizForm' + key + ' .qmn_quiz_radio').filter(function () {
-              return this.name === element[0] && this.value === String(element[1]);
-            }).prop('checked', true).trigger('change');
-          });
-        }, 0);
-      });
+				// Restore after the remaining init code and add-on listeners are bound (QSM.init(), Ultimate's
+				// qsm_after_select_answer, ...), so the restored answer counts for real-time results and
+				// "Prevent quiz progression" exactly like an answer the user just picked.
+				setTimeout(function () {
+				qsmDaStore.get(key).forEach(function (element) {
+					// Match the saved answer by input name and value. The wrapper ids use the answer's
+					// position, not its value, so the old '#question<id>-<value>' lookup never matched.
+					jQuery('#quizForm' + key + ' .qmn_quiz_radio').filter(function () {
+					return this.name === element[0] && this.value === String(element[1]);
+					}).prop('checked', true).trigger('change');
+				});
+				}, 0);
 			}
 
 			if (qmn_quiz_data[key].hasOwnProperty('pagination')) {
