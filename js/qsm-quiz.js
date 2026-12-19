@@ -989,10 +989,10 @@ function qmnFormSubmit(quiz_form_id, $this) {
 			if (response.quizExpired) {
 				// The quiz can no longer be taken, so drop answers locked by "Prevent users from changing their response".
 				try {
-					let lockedAnswers = JSON.parse(localStorage.getItem('disable_answer'));
+					let lockedAnswers = JSON.parse(sessionStorage.getItem('qsm_disable_answer'));
 					if (lockedAnswers && lockedAnswers[quiz_id]) {
 						delete lockedAnswers[quiz_id];
-						localStorage.setItem('disable_answer', JSON.stringify(lockedAnswers));
+						sessionStorage.setItem('qsm_disable_answer', JSON.stringify(lockedAnswers));
 					}
 				} catch (e) {}
 				MicroModal.show('modal-4');
@@ -1155,14 +1155,19 @@ function qmnInit() {
 				// qsm_after_select_answer, ...), so the restored answer counts for real-time results and
 				// "Prevent quiz progression" exactly like an answer the user just picked.
 				setTimeout(function () {
-				qsmDaStore.get(key).forEach(function (element) {
-					// Match the saved answer by input name and value. The wrapper ids use the answer's
-					// position, not its value, so the old '#question<id>-<value>' lookup never matched.
-					jQuery('#quizForm' + key + ' .qmn_quiz_radio').filter(function () {
-					return this.name === element[0] && this.value === String(element[1]);
-					}).prop('checked', true).trigger('change');
-				});
+					qsmDaStore.get(key).forEach(function (element) {
+						// Match the saved answer by input name and value. The wrapper ids use the answer's
+						// position, not its value, so the old '#question<id>-<value>' lookup never matched.
+						jQuery('#quizForm' + key + ' .qmn_quiz_radio').filter(function () {
+							return this.name === element[0] && this.value === String(element[1]);
+						}).prop('checked', true).trigger('change');
+					});
 				}, 0);
+
+				jQuery(document).on('qsm_after_quiz_submit', function (event, quiz_form_id) {
+					event.preventDefault();
+					qsmDaStore.clear(key);
+				});
 			}
 
 			if (qmn_quiz_data[key].hasOwnProperty('pagination')) {
