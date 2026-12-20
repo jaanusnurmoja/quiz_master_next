@@ -2265,28 +2265,52 @@ if (typeof window.qsmCheckMR !== 'function') {
             },
 
             /**
-             * Read the locked answers, stored like the legacy renderer: { quizId: [[group, value], ...] }.
+             * Locked answers are remembered so that a reload does not allow answering again.
+             * They live in sessionStorage (gone when the tab is closed) and expire after 30 minutes,
+             * otherwise an abandoned attempt would come back pre-answered on every later visit.
+             * Format: { quizId: { time: <ms>, answers: [[group, value], ...] } }
              */
-            getLockedAnswers: function() {
+            lockedAnswersKey: 'qsm_disable_answer',
+            lockedAnswersTtl: 30 * 60 * 1000,
+
+            getLockedStore: function() {
                 try {
-                    let stored = JSON.parse(localStorage.getItem('disable_answer'));
+                    // Older versions kept the answers in localStorage forever; drop them.
+                    localStorage.removeItem('disable_answer');
+                } catch (e) {}
+                try {
+                    let stored = JSON.parse(sessionStorage.getItem(this.lockedAnswersKey));
                     return stored && typeof stored === 'object' ? stored : {};
                 } catch (e) {
                     return {};
                 }
             },
 
-            storeLockedAnswer: function(quizId, group, value) {
-                let locked = this.getLockedAnswers();
-                if (!Array.isArray(locked[quizId])) {
-                    locked[quizId] = [];
-                }
-                if (!locked[quizId].some(function(item) { return item[0] === group; })) {
-                    locked[quizId].push([group, value]);
-                }
+            saveLockedStore: function(store) {
                 try {
-                    localStorage.setItem('disable_answer', JSON.stringify(locked));
+                    sessionStorage.setItem(this.lockedAnswersKey, JSON.stringify(store));
                 } catch (e) {}
+            },
+
+            /**
+             * Answers still valid for a quiz: [[group, value], ...]
+             */
+            getLockedAnswers: function(quizId) {
+                let entry = this.getLockedStore()[quizId];
+                if (!entry || !Array.isArray(entry.answers) || (Date.now() - entry.time) > this.lockedAnswersTtl) {
+                    return [];
+                }
+                return entry.answers;
+            },
+
+            storeLockedAnswer: function(quizId, group, value) {
+                let store = this.getLockedStore();
+                let answers = this.getLockedAnswers(quizId).slice();
+                if (!answers.some(function(item) { return item[0] === group; })) {
+                    answers.push([group, value]);
+                }
+                store[quizId] = { time: Date.now(), answers: answers };
+                this.saveLockedStore(store);
             },
 
             /**
@@ -2294,28 +2318,28 @@ if (typeof window.qsmCheckMR !== 'function') {
              * loaded yet are picked up when bindAnswerEvents() runs for that page.
              */
             restoreLockedAnswers: function(quizId, $container) {
-                let locked = this.getLockedAnswers()[quizId];
-                if (!Array.isArray(locked)) {
-                    return;
-                }
-                locked.forEach((item) => {
+                let restored = [];
+                this.getLockedAnswers(quizId).forEach((item) => {
                     let $input = $container.find('.qmn_quiz_radio').filter(function() {
                         return this.name === item[0] && this.value === String(item[1]);
                     });
                     if ($input.length && !$input.prop('disabled')) {
                         $input.prop('checked', true).trigger('change');
                         this.lockAnswerGroup($container, item[0]);
+                        restored.push(item[0]);
                     }
                 });
+                if (restored.length) {
+                    // Lets the pagination open the quiz where the visitor left off.
+                    $(document).trigger('qsm_answers_restored', [quizId, restored]);
+                }
             },
 
             clearLockedAnswers: function(quizId) {
-                let locked = this.getLockedAnswers();
-                if (locked[quizId]) {
-                    delete locked[quizId];
-                    try {
-                        localStorage.setItem('disable_answer', JSON.stringify(locked));
-                    } catch (e) {}
+                let store = this.getLockedStore();
+                if (store[quizId]) {
+                    delete store[quizId];
+                    this.saveLockedStore(store);
                 }
             },
 
@@ -2672,6 +2696,9 @@ if (typeof window.qsmCheckMR !== 'function') {
                 if (attempts++ < 30) setTimeout(open, 100);
                 return;
             }
+            // Only once per quiz: lazy-loaded pages restore their answers later on.
+            if (quiz.qsmResumed) return;
+            quiz.qsmResumed = true;
             let lastPage = 0;
             (names || []).forEach(function(name) {
                 let $page = quiz.quizContainer.find('[name="' + name + '"]').first().closest(nav.config.selectors.page);
@@ -2691,7 +2718,8 @@ if (typeof window.qsmCheckMR !== 'function') {
             nav.startQuiz(quizId);
             nav.goToPage(quizId, target);
         };
-        open();
+        // Wait until the quiz has finished initialising and shown its first page.
+        setTimeout(open, 0);
     });
 
     /**
