@@ -2659,6 +2659,42 @@ if (typeof window.qsmCheckMR !== 'function') {
     });
 
     /**
+     * Answers locked by "Prevent users from changing their response" are restored after a
+     * reload. Open the quiz where the visitor left off instead of on the start page: on the
+     * first question that is still unanswered, or on the last answered one if none is left.
+     */
+    $(document).on('qsm_answers_restored', function(event, quizId, names) {
+        let attempts = 0;
+        let open = function() {
+            let nav = QSMPagination.Navigation;
+            let quiz = nav && nav.quizObjects ? nav.quizObjects[quizId] : null;
+            if (!quiz) {
+                if (attempts++ < 30) setTimeout(open, 100);
+                return;
+            }
+            let lastPage = 0;
+            (names || []).forEach(function(name) {
+                let $page = quiz.quizContainer.find('[name="' + name + '"]').first().closest(nav.config.selectors.page);
+                lastPage = Math.max(lastPage, quiz.pages.index($page) + 1);
+            });
+            if (lastPage < 1) return;
+            let target = lastPage;
+            let $lastPage = quiz.pages.eq(lastPage - 1);
+            let unanswered = $lastPage.find('.quiz_section').filter(function() {
+                let $radios = $(this).find('input[type="radio"]').not('[value=""]');
+                return $radios.length && !$radios.filter(':checked').length;
+            }).length;
+            if (!unanswered && lastPage < quiz.totalPages) {
+                target = lastPage + 1;
+            }
+            if (quiz.currentPage === target) return;
+            nav.startQuiz(quizId);
+            nav.goToPage(quizId, target);
+        };
+        open();
+    });
+
+    /**
      * Back/forward cache: the page comes back exactly as it was left (answers, locks,
      * explanations) without running any script again. Reload it so the quiz starts clean.
      */
