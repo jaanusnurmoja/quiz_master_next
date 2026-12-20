@@ -1155,13 +1155,22 @@ function qmnInit() {
 				// qsm_after_select_answer, ...), so the restored answer counts for real-time results and
 				// "Prevent quiz progression" exactly like an answer the user just picked.
 				setTimeout(function () {
+					var restoredNames = [];
 					qsmDaStore.get(key).forEach(function (element) {
 						// Match the saved answer by input name and value. The wrapper ids use the answer's
 						// position, not its value, so the old '#question<id>-<value>' lookup never matched.
-						jQuery('#quizForm' + key + ' .qmn_quiz_radio').filter(function () {
+						var $match = jQuery('#quizForm' + key + ' .qmn_quiz_radio').filter(function () {
 							return this.name === element[0] && this.value === String(element[1]);
-						}).prop('checked', true).trigger('change');
+						});
+						if ($match.length) {
+							$match.prop('checked', true).trigger('change');
+							restoredNames.push(element[0]);
+						}
 					});
+					if (restoredNames.length) {
+						// Lets the pagination open the quiz where the visitor left off.
+						jQuery(document).trigger('qsm_answers_restored', [key, restoredNames]);
+					}
 				}, 0);
 
 				jQuery(document).on('qsm_after_quiz_submit', function (event, quiz_form_id) {
